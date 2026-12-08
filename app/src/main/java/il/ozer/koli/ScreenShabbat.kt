@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 fun ShabbatScreen(a: MainActivity) {
     var v by remember { mutableStateOf(0) }
     val on = remember(v) { Shabbat.enabled(a) }
+    val say = remember(v) { ShabbatVoice.enabled(a) }
     val time = remember(v) { Shabbat.timeText(a) }
     val before = remember(v) { Shabbat.hoursBefore(a) }
     val next = remember(v) { Shabbat.describe(a) }
@@ -27,6 +28,11 @@ fun ShabbatScreen(a: MainActivity) {
             Text("ספירה לאחור שבועית בימי שישי", Modifier.weight(1f))
             Switch(on, { Store.setBool(a, "shabbat_on", it); Shabbat.schedule(a); v++ })
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("הכרזות קוליות לפני שבת", Modifier.weight(1f))
+            Switch(say, { Store.setBool(a, "shabbat_say", it); Shabbat.schedule(a); v++ })
+        }
+        OutlinedButton(onClick = { ShabbatVoice.speak(a, ShabbatVoice.sample()) }) { Text("השמע הכרזה לדוגמה") }
         Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("זמן הדלקת נרות: $time", style = MaterialTheme.typography.headlineSmall)

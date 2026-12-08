@@ -40,8 +40,15 @@ class AlarmReceiver : BroadcastReceiver() {
             "shabbat_start" -> Shabbat.showCountdown(c)
             "shabbat_end" -> {
                 Notif.cancel(c, Shabbat.NOTIF_ID)
-                Notif.alert(c, Shabbat.NOTIF_ID + 10, "הגיע זמן הדלקת נרות", "שבת שלום!")
+                if (Shabbat.enabled(c)) Notif.alert(c, Shabbat.NOTIF_ID + 10, "הגיע זמן הדלקת נרות", "שבת שלום!")
                 Shabbat.schedule(c)
+            }
+            "shabbat_say" -> {
+                // הכרזה שאיחרה ביותר מ-3 דקות כבר לא נכונה, ולכן לא מושמעת
+                if (ShabbatVoice.enabled(c) && late < 180) {
+                    val pending = goAsync()
+                    ShabbatVoice.speak(c, title) { pending.finish() }
+                }
             }
             "shabbat_ask" -> Notif.alert(c, Shabbat.NOTIF_ID + 11, "לפני שבת", "כדאי לעדכן את זמן הדלקת הנרות באפליקציה")
         }

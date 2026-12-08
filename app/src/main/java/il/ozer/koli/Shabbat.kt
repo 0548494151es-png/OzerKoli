@@ -43,12 +43,16 @@ object Shabbat {
         Scheduler.cancel(c, REQ_START, "shabbat_start")
         Scheduler.cancel(c, REQ_END, "shabbat_end")
         Scheduler.cancel(c, REQ_ASK, "shabbat_ask")
-        if (!enabled(c)) { Notif.cancel(c, NOTIF_ID); return }
         val candle = nextCandle(c)
+        ShabbatVoice.schedule(c, candle)
+        if (!enabled(c)) Notif.cancel(c, NOTIF_ID)
+        if (!enabled(c) && !ShabbatVoice.enabled(c)) return
         val start = candle - hoursBefore(c) * 3_600_000L
         Scheduler.set(c, REQ_END, candle, "shabbat_end", REQ_END, "הגיע זמן הדלקת נרות")
-        if (start <= System.currentTimeMillis()) showCountdown(c)
-        else Scheduler.set(c, REQ_START, start, "shabbat_start", REQ_START, "ספירה לאחור")
+        if (enabled(c)) {
+            if (start <= System.currentTimeMillis()) showCountdown(c)
+            else Scheduler.set(c, REQ_START, start, "shabbat_start", REQ_START, "ספירה לאחור")
+        }
         // תזכורת ביום חמישי בערב לעדכן את זמן ההדלקה לשבת
         val ask = Calendar.getInstance().apply {
             timeInMillis = candle
