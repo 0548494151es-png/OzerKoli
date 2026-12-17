@@ -13,15 +13,19 @@ import java.util.Locale
 object ShabbatVoice {
     private const val REQ_BASE = 9010
 
+    // כל הכרזה נאמרת פעמיים ברצף. את החלקים מפרידים בשורה חדשה, ו-speak מקריא כל חלק בנפרד.
+    private fun twice(base: String, extra: String? = null) =
+        (listOf(base, base) + listOfNotNull(extra)).joinToString("\n")
+
     // דקות לפני כניסת שבת, והנוסח
     private val LIST = listOf(
-        120 to "בעוד שעתיים כניסת שבת קודש",
-        90 to "בעוד שעה וחצי כניסת שבת קודש",
-        60 to "בעוד שעה כניסת שבת קודש",
-        45 to "בעוד שלושת רבעי שעה כניסת שבת קודש",
-        30 to "בעוד חצי שעה כניסת שבת קודש",
-        20 to "בעוד עשרים דקות כניסת שבת קודש",
-        10 to "בעוד עשר דקות כניסת שבת קודש, שבת שלום"
+        120 to twice("בעוד שעתיים כניסת שבת קודש"),
+        90 to twice("בעוד שעה וחצי כניסת שבת קודש"),
+        60 to twice("בעוד שעה כניסת שבת קודש"),
+        45 to twice("בעוד שלושת רבעי שעה כניסת שבת קודש"),
+        30 to twice("בעוד חצי שעה כניסת שבת קודש"),
+        20 to twice("בעוד עשרים דקות כניסת שבת קודש"),
+        10 to twice("בעוד עשר דקות כניסת שבת קודש", "שבת שלום")
     )
 
     fun enabled(c: Context) = Store.bool(c, "shabbat_say", true)
@@ -72,11 +76,20 @@ object ShabbatVoice {
                     )
                     t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(id: String?) {}
-                        override fun onDone(id: String?) { main.post { end() } }
+                        override fun onDone(id: String?) { if (id == "shabbat_last") main.post { end() } }
                         @Deprecated("Deprecated in Java")
                         override fun onError(id: String?) { main.post { end() } }
                     })
-                    if (t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "shabbat") != TextToSpeech.SUCCESS) end()
+                    val parts = text.split("\n").filter { it.isNotBlank() }
+                    var ok = true
+                    parts.forEachIndexed { i, part ->
+                        val last = i == parts.lastIndex
+                        val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+                        if (t.speak(part, mode, null, if (last) "shabbat_last" else "shabbat_$i") != TextToSpeech.SUCCESS) ok = false
+                        // הפסקה קצרה בין החזרות
+                        if (!last) t.playSilentUtterance(500, TextToSpeech.QUEUE_ADD, "shabbat_gap_$i")
+                    }
+                    if (!ok || parts.isEmpty()) end()
                 }
             }
         }
